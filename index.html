@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Crypto War Room · Shqip</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #070A10; color: #fff; font-family: 'Space Mono', monospace; min-height: 100vh; }
+    #header { background: #0B0F1A; border-bottom: 1px solid rgba(255,255,255,0.07); padding: 14px 18px; }
+    #header-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .label-small { font-size: 9px; color: #00FF88; letter-spacing: 3px; margin-bottom: 3px; }
+    .title-main { font-size: 19px; font-weight: 800; }
+    #stats { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+    .stat-box { text-align: center; }
+    .stat-label { font-size: 8px; color: rgba(255,255,255,0.35); }
+    .stat-val { font-size: 13px; font-weight: 700; }
+    #refresh-btn { background: rgba(0,255,136,0.08); border: 1px solid rgba(0,255,136,0.3); color: #00FF88; padding: 7px 14px; border-radius: 8px; cursor: pointer; font-size: 10px; font-family: inherit; }
+    #last-updated { font-size: 8px; color: rgba(255,255,255,0.2); margin-top: 6px; }
+    #main { padding: 14px 16px; }
+    #grid { display: none; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 9px; margin-bottom: 14px; }
+    .coin-card { background: rgba(255,255,255,0.028); border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 14px 12px; cursor: pointer; transition: all 0.15s; position: relative; overflow: hidden; }
+    .coin-card:hover { background: rgba(255,255,255,0.05); }
+    .coin-card.selected { background: rgba(255,255,255,0.07); }
+    .coin-accent { position: absolute; top: 0; left: 0; width: 3px; height: 100%; border-radius: 14px 0 0 14px; }
+    .coin-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+    .coin-symbol { font-size: 14px; font-weight: 700; }
+    .coin-name { font-size: 9px; color: rgba(255,255,255,0.32); margin-top: 1px; }
+    .signal-badge { font-size: 8px; font-weight: 700; padding: 3px 7px; border-radius: 20px; white-space: nowrap; }
+    .coin-price { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+    .coin-bottom { display: flex; justify-content: space-between; align-items: center; }
+    .coin-change { font-size: 12px; font-weight: 700; }
+    .coin-vol { margin-top: 5px; font-size: 9px; color: rgba(255,255,255,0.28); }
+    #loading { text-align: center; padding: 60px 20px; }
+    .spinner { font-size: 26px; display: inline-block; animation: spin 0.8s linear infinite; }
+    #loading-text { font-size: 11px; color: rgba(255,255,255,0.4); margin-top: 10px; letter-spacing: 2px; }
+    #error-box { display: none; text-align: center; padding: 40px 20px; }
+    #error-msg { font-size: 13px; color: #FF4466; margin-bottom: 14px; }
+    #retry-btn { background: rgba(255,68,102,0.1); border: 1px solid rgba(255,68,102,0.3); color: #FF4466; padding: 8px 18px; border-radius: 8px; cursor: pointer; font-size: 11px; font-family: inherit; }
+    #hint { display: none; text-align: center; padding: 12px; font-size: 10px; color: rgba(255,255,255,0.18); letter-spacing: 1px; }
+    #brief-panel { display: none; background: rgba(255,255,255,0.025); border-radius: 14px; padding: 18px; margin-top: 4px; }
+    #brief-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    #brief-label { font-size: 9px; letter-spacing: 2px; }
+    #brief-title { font-size: 17px; font-weight: 800; margin-top: 2px; }
+    #close-btn { background: none; border: none; color: rgba(255,255,255,0.4); cursor: pointer; font-size: 20px; }
+    #ai-loading { display: none; text-align: center; padding: 28px; }
+    #ai-spinner { font-size: 22px; display: inline-block; animation: spin 0.8s linear infinite; }
+    #ai-text { font-size: 10px; color: rgba(255,255,255,0.4); margin-top: 10px; letter-spacing: 2px; }
+    #ai-error { display: none; color: #FF4466; text-align: center; font-size: 12px; padding: 12px; }
+    #ai-result { display: none; }
+    #scores-grid { display: grid; grid-template-columns: 72px 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .score-box { border-radius: 10px; padding: 10px; }
+    .score-box-label { font-size: 8px; color: rgba(255,255,255,0.4); margin-bottom: 4px; }
+    .score-num { font-size: 24px; font-weight: 800; color: #FFD700; line-height: 1.1; }
+    .score-sub { font-size: 8px; color: rgba(255,255,255,0.3); }
+    .target-val { font-size: 15px; font-weight: 700; margin-top: 2px; }
+    #vleresim-box { background: rgba(255,255,255,0.03); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+    .section-label { font-size: 8px; color: rgba(255,255,255,0.35); letter-spacing: 1px; margin-bottom: 6px; }
+    #vleresim-text { font-size: 12px; color: rgba(255,255,255,0.85); line-height: 1.65; }
+    #kk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .kk-box { border-radius: 10px; padding: 10px; }
+    .kk-label { font-size: 8px; letter-spacing: 1px; margin-bottom: 7px; }
+    .kk-item { font-size: 10px; color: rgba(255,255,255,0.75); margin-bottom: 5px; line-height: 1.4; }
+    #rekomandim-box { border-radius: 10px; padding: 12px 15px; background: rgba(255,255,255,0.04); }
+    #rekomandim-text { font-size: 13px; font-weight: 700; color: #fff; line-height: 1.5; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+<div id="header">
+  <div id="header-top">
+    <div>
+      <div class="label-small">⚡ CRYPTO WAR ROOM · LIVE</div>
+      <div class="title-main">Top 10 · Çmime Reale</div>
+    </div>
+    <div id="stats">
+      <div class="stat-box"><div class="stat-label">TREGU</div><div class="stat-val" id="stat-gainers">—</div></div>
+      <div class="stat-box"><div class="stat-label">VOL 24H</div><div class="stat-val" id="stat-vol">—</div></div>
+      <button id="refresh-btn" onclick="fetchPrices()">↻ RIFRESKO</button>
+    </div>
+  </div>
+  <div id="last-updated"></div>
+</div>
+
+<div id="main">
+  <div id="loading"><div class="spinner">⟳</div><div id="loading-text">DUKE NGARKUAR NGA BINANCE...</div></div>
+  <div id="error-box"><div id="error-msg"></div><button id="retry-btn" onclick="fetchPrices()">↻ Provo Përsëri</button></div>
+  <div id="grid"></div>
+  <div id="hint">↑ KLIKO NJË MONEDHË PËR ANALIZË AI</div>
+
+  <div id="brief-panel">
+    <div id="brief-header">
+      <div><div id="brief-label"></div><div id="brief-title"></div></div>
+      <button id="close-btn" onclick="closeBrief()">✕</button>
+    </div>
+    <div id="ai-loading"><div id="ai-spinner">⟳</div><div id="ai-text">AI PO ANALIZON...</div></div>
+    <div id="ai-error"></div>
+    <div id="ai-result">
+      <div id="scores-grid">
+        <div class="score-box" style="background:rgba(255,215,0,0.07);border:1px solid rgba(255,215,0,0.2);text-align:center">
+          <div class="score-box-label">SCORE</div>
+          <div class="score-num" id="score-val">—</div>
+          <div class="score-sub">/10</div>
+        </div>
+        <div class="score-box" style="background:rgba(0,255,136,0.05);border:1px solid rgba(0,255,136,0.15)">
+          <div class="score-box-label">TARGET ▲</div>
+          <div class="target-val" style="color:#00FF88" id="target-up">—</div>
+        </div>
+        <div class="score-box" style="background:rgba(255,68,102,0.05);border:1px solid rgba(255,68,102,0.15)">
+          <div class="score-box-label">TARGET ▼</div>
+          <div class="target-val" style="color:#FF4466" id="target-down">—</div>
+        </div>
+      </div>
+      <div id="vleresim-box"><div class="section-label">📊 VLERËSIM</div><div id="vleresim-text"></div></div>
+      <div id="kk-grid">
+        <div class="kk-box" style="background:rgba(0,255,136,0.04);border:1px solid rgba(0,255,136,0.12)">
+          <div class="kk-label" style="color:#00FF88">🚀 KATALIZATORE</div><div id="katalizatore"></div>
+        </div>
+        <div class="kk-box" style="background:rgba(255,68,102,0.04);border:1px solid rgba(255,68,102,0.12)">
+          <div class="kk-label" style="color:#FF4466">⚠️ RREZIQE</div><div id="rreziqe"></div>
+        </div>
+      </div>
+      <div id="rekomandim-box"><div class="section-label">💡 REKOMANDIM</div><div id="rekomandim-text"></div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+
+const COINS = [
+  {symbol:"BTCUSDT", name:"Bitcoin",   short:"BTC",  color:"#F7931A"},
+  {symbol:"ETHUSDT", name:"Ethereum",  short:"ETH",  color:"#627EEA"},
+  {symbol:"BNBUSDT", name:"BNB",       short:"BNB",  color:"#F0B90B"},
+  {symbol:"SOLUSDT", name:"Solana",    short:"SOL",  color:"#9945FF"},
+  {symbol:"XRPUSDT", name:"XRP",       short:"XRP",  color:"#346AA9"},
+  {symbol:"DOGEUSDT",name:"Dogecoin",  short:"DOGE", color:"#C2A633"},
+  {symbol:"ADAUSDT", name:"Cardano",   short:"ADA",  color:"#0033AD"},
+  {symbol:"AVAXUSDT",name:"Avalanche", short:"AVAX", color:"#E84142"},
+  {symbol:"DOTUSDT", name:"Polkadot",  short:"DOT",  color:"#E6007A"},
+  {symbol:"LINKUSDT",name:"Chainlink", short:"LINK", color:"#2A5ADA"},
+];
+
+const SIG = {"BLI FORTË":"#00FF88","BLI":"#44DD77","MBAJ":"#FFD700","SHIT":"#FF7744","SHIT FORTË":"#FF2244"};
+let priceData = {}, selectedCoin = null;
+
+function getSignal(ch) {
+  if(ch>5) return "BLI FORTË"; if(ch>2) return "BLI";
+  if(ch<-5) return "SHIT FORTË"; if(ch<-2) return "SHIT"; return "MBAJ";
+}
+function fmtPrice(p) { return p>=1 ? p.toLocaleString("en-US",{maximumFractionDigits:2}) : p.toFixed(5); }
+function sparkSVG(ch) {
+  const up=ch>=0;
+  const pts=Array.from({length:9},(_,i)=>18+(up?i*1.8:-i*1.8)+Math.sin(i*0.9+Math.abs(ch))*6);
+  const mn=Math.min(...pts), mx=Math.max(...pts);
+  const n=v=>28-((v-mn)/(mx-mn+1))*24;
+  const d=pts.map((p,i)=>`${i===0?"M":"L"}${i*9},${n(p)}`).join(" ");
+  return `<svg width="72" height="32" viewBox="0 0 72 32"><path d="${d}" fill="none" stroke="${up?"#00FF88":"#FF4466"}" stroke-width="1.5" stroke-linecap="round"/></svg>`;
+}
+
+async function fetchPrices() {
+  document.getElementById("loading").style.display="block";
+  document.getElementById("grid").style.display="none";
+  document.getElementById("hint").style.display="none";
+  document.getElementById("error-box").style.display="none";
+  try {
+    const syms = JSON.stringify(COINS.map(c=>c.symbol));
+    const res = await fetch(`https://api.binance.com/api/v3/ticker/24hr?symbols=${encodeURIComponent(syms)}`);
+    if(!res.ok) throw new Error("Binance HTTP "+res.status);
+    const arr = await res.json();
+    priceData = {};
+    arr.forEach(d => {
+      const coin = COINS.find(c=>c.symbol===d.symbol);
+      if(coin) priceData[coin.symbol] = {
+        price: parseFloat(d.lastPrice), change: parseFloat(d.priceChangePercent),
+        vol: parseFloat(d.quoteVolume), high: parseFloat(d.highPrice), low: parseFloat(d.lowPrice),
+      };
+    });
+    renderGrid();
+    const vals = Object.values(priceData);
+    const g = vals.filter(d=>d.change>0).length;
+    const v = vals.reduce((s,d)=>s+d.vol, 0);
+    const el = document.getElementById("stat-gainers");
+    el.textContent=`${g}/10 ▲`; el.style.color=g>=5?"#00FF88":"#FF4466";
+    document.getElementById("stat-vol").textContent=`$${(v/1e9).toFixed(0)}B`;
+    document.getElementById("last-updated").textContent="🟢 LIVE · Binance · "+new Date().toLocaleTimeString()+" · Auto çdo 15s";
+    document.getElementById("loading").style.display="none";
+    document.getElementById("grid").style.display="grid";
+    document.getElementById("hint").style.display="block";
+  } catch(e) {
+    document.getElementById("loading").style.display="none";
+    document.getElementById("error-msg").textContent="Nuk u lidh: "+e.message;
+    document.getElementById("error-box").style.display="block";
+  }
+}
+
+function renderGrid() {
+  const grid = document.getElementById("grid");
+  grid.innerHTML = "";
+  COINS.forEach(coin => {
+    const d = priceData[coin.symbol]; if(!d) return;
+    const signal = getSignal(d.change); const sc = SIG[signal];
+    const up = d.change>=0; const sel = selectedCoin?.symbol===coin.symbol;
+    const card = document.createElement("div");
+    card.className = "coin-card"+(sel?" selected":"");
+    if(sel) card.style.borderColor = coin.color+"BB";
+    card.innerHTML = `
+      <div class="coin-accent" style="background:${coin.color}"></div>
+      <div class="coin-header">
+        <div><div class="coin-symbol">${coin.short}</div><div class="coin-name">${coin.name}</div></div>
+        <div class="signal-badge" style="background:${sc}22;border:1px solid ${sc}55;color:${sc}">${signal}</div>
+      </div>
+      <div class="coin-price">$${fmtPrice(d.price)}</div>
+      <div class="coin-bottom">
+        <span class="coin-change" style="color:${up?"#00FF88":"#FF4466"}">${up?"▲":"▼"} ${Math.abs(d.change).toFixed(2)}%</span>
+        ${sparkSVG(d.change)}
+      </div>
+      <div class="coin-vol">Vol: $${(d.vol/1e9).toFixed(2)}B</div>`;
+    card.onclick = () => selectCoin(coin);
+    grid.appendChild(card);
+  });
+}
+
+function selectCoin(coin) {
+  if(selectedCoin?.symbol===coin.symbol) { closeBrief(); return; }
+  selectedCoin = coin; renderGrid();
+  const panel = document.getElementById("brief-panel");
+  panel.style.display="block"; panel.style.borderColor=coin.color+"55";
+  document.getElementById("brief-label").textContent=`ANALIZË AI · ${coin.short}`;
+  document.getElementById("brief-label").style.color=coin.color;
+  document.getElementById("brief-title").textContent=`${coin.name} War Brief`;
+  document.getElementById("rekomandim-box").style.borderColor=coin.color+"44";
+  document.getElementById("ai-result").style.display="none";
+  document.getElementById("ai-error").style.display="none";
+  document.getElementById("ai-loading").style.display="block";
+  panel.scrollIntoView({behavior:"smooth"});
+  fetchAI(coin);
+}
+
+function closeBrief() {
+  selectedCoin=null;
+  document.getElementById("brief-panel").style.display="none";
+  renderGrid();
+}
+
+async function fetchAI(coin) {
+  const d = priceData[coin.symbol]; if(!d) return;
+  const signal = getSignal(d.change);
+  const prompt = `Analizo ${coin.name} (${coin.short}) me te dhena reale:
+Cmimi: $${fmtPrice(d.price)}
+Ndryshimi 24h: ${d.change.toFixed(2)}%
+High 24h: $${fmtPrice(d.high)}
+Low 24h: $${fmtPrice(d.low)}
+Volumi 24h: $${(d.vol/1e9).toFixed(2)}B
+Sinjali teknik: ${signal}
+
+Kthe VETEM nje objekt JSON te plote si ky shembull (pa asnje tekst tjeter, pa backticks):
+{"vleresim":"Analiza e detajuar e tregut ne shqip 2-3 fjali.","katalizatore":["faktori i pare","faktori i dyte","faktori i trete"],"rreziqe":["rreziku i pare","rreziku i dyte"],"target_lart":"$95000","target_poshte":"$88000","rekomandim":"Rekomandim konkret ne shqip.","score":7}`;
+
+  try {
+    const res = await fetch(GROQ_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        
+      },
+      body: JSON.stringify({
+        model: "llama-3.3-70b-versatile",
+        temperature: 0.3,
+        response_format: { type: "json_object" },
+        messages: [
+          { role: "system", content: "Ti je analist crypto ekspert. Pergjigju VETEM me JSON te vlefshme. Mos shto asnje tekst jashte JSON." },
+          { role: "user", content: prompt }
+        ]
+      })
+    });
+
+    const data = await res.json();
+    console.log("Groq response:", data);
+
+    if(data.error) throw new Error(data.error.message);
+
+    const txt = data.choices?.[0]?.message?.content || "{}";
+    console.log("Content:", txt);
+    const p = JSON.parse(txt);
+
+    document.getElementById("score-val").textContent = p.score ?? "—";
+    document.getElementById("target-up").textContent = p.target_lart ?? "—";
+    document.getElementById("target-down").textContent = p.target_poshte ?? "—";
+    document.getElementById("vleresim-text").textContent = p.vleresim ?? "—";
+    document.getElementById("rekomandim-text").textContent = p.rekomandim ?? "—";
+    document.getElementById("katalizatore").innerHTML = (p.katalizatore||[]).map(k=>`<div class="kk-item"><span style="color:#00FF88">+ </span>${k}</div>`).join("");
+    document.getElementById("rreziqe").innerHTML = (p.rreziqe||[]).map(r=>`<div class="kk-item"><span style="color:#FF4466">- </span>${r}</div>`).join("");
+
+    document.getElementById("ai-loading").style.display="none";
+    document.getElementById("ai-result").style.display="block";
+  } catch(e) {
+    console.error("Groq error:", e);
+    document.getElementById("ai-loading").style.display="none";
+    const errEl = document.getElementById("ai-error");
+    errEl.style.display="block";
+    errEl.innerHTML=`Gabim: ${e.message} <span onclick="retryAI()" style="text-decoration:underline;cursor:pointer;margin-left:8px">Provo përsëri</span>`;
+  }
+}
+
+function retryAI() {
+  if(selectedCoin) {
+    document.getElementById("ai-error").style.display="none";
+    document.getElementById("ai-loading").style.display="block";
+    fetchAI(selectedCoin);
+  }
+}
+
+fetchPrices();
+setInterval(fetchPrices, 15000);
+</script>
+<body>
+
+  ... përmbajtja jote ekzistuese ...
+
+  <button onclick="getSignal()">Get Trade Signal</button>
+  <pre id="signalBox"></pre>
+
+  <script>
+  async function getSignal() {
+    const res = await fetch("/.netlify/functions/signal");
+    const data = await res.json();
+    document.getElementById("signalBox").innerText = data.signal;
+  }
+  </script>
+
+</body>
+</body>
+</html>
